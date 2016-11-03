@@ -1,28 +1,16 @@
-
-%global glib2_version 2.32.0
-
-%global snapshot %{nil}
-%global realversion 1.6.0
-
 Name: libqmi
 Summary: Support library to use the Qualcomm MSM Interface (QMI) protocol
-Version: %{?realversion}
-Release: 4%{snapshot}%{?dist}
+Version: 1.16.0
+Release: 1%{?dist}
 Group: Development/Libraries
 License: LGPLv2+
-URL: http://www.freedesktop.org/software/libqmi
+URL: http://freedesktop.org/software/libqmi
+Source: http://freedesktop.org/software/libqmi/%{name}-%{version}.tar.xz
 
-# If snapshot is defined, source will be a snapshot of git from the
-# master branch on the given date
-Source: %{name}-%{realversion}%{snapshot}.tar.xz
-Patch1: 0001-rh1031738-avoid-buffer-overflows.patch
-
-BuildRequires: glib2-devel >= %{glib2_version}
-BuildRequires: pkgconfig
-BuildRequires: automake autoconf intltool libtool
+BuildRequires: glib2-devel >= 2.32.0
 BuildRequires: python >= 2.7
-
-Requires: glib2 >= %{glib2_version}
+BuildRequires: gtk-doc
+BuildRequires: libmbim-devel >= 1.14.0
 
 %description
 This package contains the libraries that make it easier to use QMI functionality
@@ -51,31 +39,42 @@ from the command line.
 
 
 %prep
-%setup -q -n %{name}-%{realversion}
-
-%patch1 -p1 -b .0001-rh1031738-avoid-buffer-overflows.orig
+%setup -q
 
 %build
-%configure \
-	--disable-static \
-	--with-tests=yes
-make %{?_smp_mflags}
+%configure --disable-static --enable-gtk-doc --enable-mbim-qmux --enable-more-warnings=yes
+
+# Uses private copy of libtool:
+# http://fedoraproject.org/wiki/Packaging:Guidelines#Beware_of_Rpath
+sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
+sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
+
+LD_LIBRARY_PATH="$PWD/src/libqmi-glib/.libs" make %{?_smp_mflags} V=1
+
+# Build the library with older SONAME too
+rm src/libqmi-glib/libqmi-glib.la
+LD_LIBRARY_PATH="$PWD/src/libqmi-glib/.libs" make %{?_smp_mflags} V=1 -C src/libqmi-glib libqmi_glib_la_LDFLAGS='-version-info 1:0:0' libqmi-glib.la
+mv src/libqmi-glib/.libs/libqmi-glib.so.1.0.0 .
+rm src/libqmi-glib/libqmi-glib.la
+LD_LIBRARY_PATH="$PWD/src/libqmi-glib/.libs" make %{?_smp_mflags} V=1
 
 %install
 make install DESTDIR=$RPM_BUILD_ROOT
 %{__rm} -f $RPM_BUILD_ROOT%{_libdir}/*.la
+find %{buildroot}%{_datadir}/gtk-doc |xargs touch --reference configure.ac
+install libqmi-glib.so.1.0.0 %{buildroot}%{_libdir}/
+ln -sf libqmi-glib.so.1.0.0 %{buildroot}%{_libdir}/libqmi-glib.so.1
 
 
 %post	-p /sbin/ldconfig
 %postun	-p /sbin/ldconfig
 
-%post   devel -p /sbin/ldconfig
-%postun	devel -p /sbin/ldconfig
-
 
 %files
-%doc COPYING NEWS AUTHORS README
+%doc NEWS AUTHORS README
+%license COPYING
 %{_libdir}/libqmi-glib.so.*
+%{_datadir}/bash-completion
 
 %files devel
 %dir %{_includedir}/libqmi-glib
@@ -89,9 +88,13 @@ make install DESTDIR=$RPM_BUILD_ROOT
 %{_bindir}/qmicli
 %{_bindir}/qmi-network
 %{_mandir}/man1/*
+%{_libexecdir}/qmi-proxy
 
 
 %changelog
+* Fri Jul 08 2016 Lubomir Rintel <lkundrak@v3.sk> - 1.16.0-1
+- Update to 1.16.0
+
 * Wed Oct 22 2014 Thomas Haller <thaller@redhat.com> - 1.6.0-4
 - fix potential buffer overflows in parser code (rh #1031738)
 
