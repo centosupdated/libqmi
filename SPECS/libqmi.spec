@@ -2,17 +2,16 @@
 
 Name: libqmi
 Summary: Support library to use the Qualcomm MSM Interface (QMI) protocol
-Version: 1.22.4
-Release: 4%{?dist}
-Group: Development/Libraries
+Version: 1.24.0
+Release: 1%{?dist}
 License: LGPLv2+
 URL: http://freedesktop.org/software/libqmi
 Source: http://freedesktop.org/software/libqmi/%{name}-%{version}.tar.xz
 
 BuildRequires: gcc
 BuildRequires: glib2-devel >= 2.32.0
-BuildRequires: libgudev-devel >= 147
 BuildRequires: python3-devel
+BuildRequires: pkgconfig(gudev-1.0) >= 147
 BuildRequires: gtk-doc
 BuildRequires: libmbim-devel >= 1.18.0
 
@@ -90,6 +89,9 @@ find %{buildroot}%{_datadir}/gtk-doc |xargs touch --reference configure.ac
 
 
 %changelog
+* Wed Oct 16 2019 Lubomir Rintel <lkundrak@v3.sk> - 1.24.0-1
+- Update to 1.24.0
+
 * Mon May 06 2019 Lubomir Rintel <lkundrak@v3.sk> - 1.22.4-1
 - Update to 1.22.4
 
