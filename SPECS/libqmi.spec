@@ -3,10 +3,13 @@
 Name: libqmi
 Summary: Support library to use the Qualcomm MSM Interface (QMI) protocol
 Version: 1.24.0
-Release: 1%{?dist}
+Release: 3%{?dist}
 License: LGPLv2+
 URL: http://freedesktop.org/software/libqmi
+
 Source: http://freedesktop.org/software/libqmi/%{name}-%{version}.tar.xz
+Patch0001: 0001-detect-smdpkt-rh1976886.patch
+Patch0002: 0002-crash-qmi-device-rh1976888.patch
 
 BuildRequires: gcc
 BuildRequires: glib2-devel >= 2.32.0
@@ -42,7 +45,7 @@ from the command line.
 
 
 %prep
-%setup -q
+%autosetup -p1
 pathfix.py -i %{__python3} -pn build-aux/qmi-codegen/*.py \
                                build-aux/qmi-codegen/qmi-codegen
 
@@ -89,6 +92,12 @@ find %{buildroot}%{_datadir}/gtk-doc |xargs touch --reference configure.ac
 
 
 %changelog
+* Mon Jul 19 2021 Thomas Haller <thaller@redhat.com> - 1.24.0-3
+- fix crash in qmi_endpoint_is_open() (rh #1976888)
+
+* Mon Jul 19 2021 Thomas Haller <thaller@redhat.com> - 1.24.0-2
+- fix crash and detect QMI port over smdpkt subsystem (rh #1976886)
+
 * Wed Oct 16 2019 Lubomir Rintel <lkundrak@v3.sk> - 1.24.0-1
 - Update to 1.24.0
 
