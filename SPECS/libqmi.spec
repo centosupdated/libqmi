@@ -1,6 +1,6 @@
 Name: libqmi
 Version: 1.30.2
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: Support library to use the Qualcomm MSM Interface (QMI) protocol
 License: LGPLv2+
 URL: http://freedesktop.org/software/libqmi
@@ -12,7 +12,7 @@ BuildRequires: gobject-introspection-devel
 BuildRequires: gtk-doc
 BuildRequires: pkgconfig(gudev-1.0) >= 147
 BuildRequires: libmbim-devel >= 1.18.0
-#BuildRequires: libqrtr-glib-devel
+BuildRequires: libqrtr-glib-devel
 BuildRequires: make
 BuildRequires: python3
 
@@ -86,6 +86,9 @@ find %{buildroot} -type f -name "*.la" -delete
 
 
 %changelog
+* Wed Dec 15 2021 Ana Cabral <acabral@redhat.com> - 1.30.2-2
+- Include libqrtr build dependency (rh #2032807)
+
 * Tue Sep 07 2021 Wen Liang <wenliang@redhat.com> - 1.30.2-1
 - Update to 1.30.2
 
