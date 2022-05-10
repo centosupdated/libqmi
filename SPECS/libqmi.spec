@@ -1,22 +1,20 @@
-%global _hardened_build 1
-
 Name: libqmi
+Version: 1.30.2
+Release: 1%{?dist}
 Summary: Support library to use the Qualcomm MSM Interface (QMI) protocol
-Version: 1.24.0
-Release: 3%{?dist}
 License: LGPLv2+
 URL: http://freedesktop.org/software/libqmi
-
 Source: http://freedesktop.org/software/libqmi/%{name}-%{version}.tar.xz
-Patch0001: 0001-detect-smdpkt-rh1976886.patch
-Patch0002: 0002-crash-qmi-device-rh1976888.patch
 
 BuildRequires: gcc
-BuildRequires: glib2-devel >= 2.32.0
-BuildRequires: python3-devel
-BuildRequires: pkgconfig(gudev-1.0) >= 147
+BuildRequires: glib2-devel >= 2.48.0
+BuildRequires: gobject-introspection-devel
 BuildRequires: gtk-doc
+BuildRequires: pkgconfig(gudev-1.0) >= 147
 BuildRequires: libmbim-devel >= 1.18.0
+#BuildRequires: libqrtr-glib-devel
+BuildRequires: make
+BuildRequires: python3
 
 %description
 This package contains the libraries that make it easier to use QMI functionality
@@ -25,7 +23,6 @@ from applications that use glib.
 
 %package devel
 Summary: Header files for adding QMI support to applications that use glib
-Group: Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
 Requires: glib2-devel
 Requires: pkgconfig
@@ -33,6 +30,7 @@ Requires: pkgconfig
 %description devel
 This package contains the header and pkg-config files for development
 applications using QMI functionality from applications that use glib.
+
 
 %package utils
 Summary: Utilities to use the QMI protocol from the command line
@@ -46,52 +44,51 @@ from the command line.
 
 %prep
 %autosetup -p1
-pathfix.py -i %{__python3} -pn build-aux/qmi-codegen/*.py \
-                               build-aux/qmi-codegen/qmi-codegen
+
 
 %build
 %configure --disable-static --enable-gtk-doc --enable-mbim-qmux
+%{make_build} V=1
 
-# Uses private copy of libtool:
-# http://fedoraproject.org/wiki/Packaging:Guidelines#Beware_of_Rpath
-sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
-sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
-
-LD_LIBRARY_PATH="$PWD/src/libqmi-glib/.libs" make %{?_smp_mflags} V=1
 
 %install
-make install DESTDIR=$RPM_BUILD_ROOT
-%{__rm} -f $RPM_BUILD_ROOT%{_libdir}/*.la
+%make_install
 find %{buildroot}%{_datadir}/gtk-doc |xargs touch --reference configure.ac
+find %{buildroot} -type f -name "*.la" -delete
 
 
-%post	-p /sbin/ldconfig
-%postun	-p /sbin/ldconfig
+%ldconfig_scriptlets
 
 
 %files
+%license COPYING.LIB
 %doc NEWS AUTHORS README
-%license COPYING
 %{_libdir}/libqmi-glib.so.*
-%{_datadir}/bash-completion
+%{_libdir}/girepository-1.0/Qmi-1.0.typelib
+
 
 %files devel
-%dir %{_includedir}/libqmi-glib
-%{_includedir}/libqmi-glib/*.h
+%{_includedir}/libqmi-glib/
 %{_libdir}/pkgconfig/qmi-glib.pc
 %{_libdir}/libqmi-glib.so
-%dir %{_datadir}/gtk-doc/html/libqmi-glib
-%{_datadir}/gtk-doc/html/libqmi-glib/*
+%{_datadir}/gtk-doc/html/libqmi-glib/
+%{_datadir}/gir-1.0/Qmi-1.0.gir
+
 
 %files utils
+%license COPYING
 %{_bindir}/qmicli
 %{_bindir}/qmi-network
 %{_bindir}/qmi-firmware-update
-%{_mandir}/man1/*
+%{_datadir}/bash-completion
 %{_libexecdir}/qmi-proxy
+%{_mandir}/man1/*
 
 
 %changelog
+* Fri Oct 1 2021 Ana Cabral <acabral@redhat.com> - 1.30.2-1
+- Upgrade to 1.30.2
+
 * Mon Jul 19 2021 Thomas Haller <thaller@redhat.com> - 1.24.0-3
 - fix crash in qmi_endpoint_is_open() (rh #1976888)
 
